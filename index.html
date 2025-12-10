@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>XGO 機械狗極限挑戰</title>
+    <style>
+        :root {
+            --primary-color: #00f3ff;
+            --secondary-color: #bc13fe;
+            --bg-color: #0a0a12;
+            --card-bg: #1a1a24;
+            --text-color: #e0e0e0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(188, 19, 254, 0.1) 0%, transparent 20%),
+                radial-gradient(circle at 90% 80%, rgba(0, 243, 255, 0.1) 0%, transparent 20%);
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+            padding: 20px;
+            perspective: 1000px;
+        }
+
+        .game-card {
+            background: rgba(26, 26, 36, 0.95);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 0 20px rgba(0, 243, 255, 0.1), inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.3s ease;
+        }
+
+        h1 {
+            text-align: center;
+            background: linear-gradient(45deg, var(--primary-color), var(--secondary-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 30px;
+            font-size: 2em;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            font-size: 0.9em;
+            color: #888;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 10px;
+        }
+
+        .timer {
+            color: var(--primary-color);
+            font-weight: bold;
+        }
+
+        .question-box {
+            font-size: 1.2em;
+            margin-bottom: 25px;
+            line-height: 1.5;
+            min-height: 80px;
+        }
+
+        .options-grid {
+            display: grid;
+            gap: 15px;
+        }
+
+        .option-btn {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--primary-color);
+            color: var(--text-color);
+            padding: 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: left;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .option-btn:hover {
+            background: rgba(0, 243, 255, 0.1);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .option-btn:active {
+            transform: translateY(0);
+        }
+
+        .option-btn.selected {
+            background: var(--primary-color);
+            color: #000;
+            font-weight: bold;
+        }
+
+        .progress-bar {
+            height: 4px;
+            background: #333;
+            margin-top: 20px;
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        /* 結束畫面 */
+        .result-screen {
+            text-align: center;
+            display: none;
+        }
+
+        .score-circle {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            border: 5px solid var(--primary-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 3em;
+            margin: 0 auto 20px;
+            box-shadow: 0 0 30px rgba(0, 243, 255, 0.3);
+        }
+
+        .message {
+            margin-top: 20px;
+            color: #aaa;
+        }
+
+        .locked-message {
+            color: #ff4444;
+            font-weight: bold;
+            margin-top: 10px;
+            font-size: 0.9em;
+        }
+
+        /* 動畫 */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.4s ease forwards;
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="game-card" id="game-card">
+        <h1>XGO 機械狗協議</h1>
+        
+        <div id="game-interface">
+            <div class="status-bar">
+                <span>進度: <span id="current-q">1</span>/<span id="total-q">10</span></span>
+                <span class="timer">剩餘時間: <span id="time-left">05:00</span></span>
+            </div>
+
+            <div class="question-box" id="question-text">
+                系統初始化中...
+            </div>
+
+            <div class="options-grid" id="options-container">
+                </div>
+
+            <div class="progress-bar">
+                <div class="progress-fill" id="progress-fill"></div>
+            </div>
+        </div>
+
+        <div id="result-screen" class="result-screen">
+            <div class="score-circle">
+                <span id="final-score">0</span>%
+            </div>
+            <h2>任務報告</h2>
+            <p id="result-message" class="message"></p>
+            <p class="locked-message">⚠ 系統已鎖定：此挑戰只能進行一次。</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 題目數據庫 (基於上傳的 PDF 內容)
+    const rawQuestions = [
+        {
+            q: "世界上第一款商業化的機械狗 AIBO 是由哪家公司推出的？",
+            a: ["Sony (索尼)", "Boston Dynamics", "Unitree", "Xiaomi"],
+            correct: "Sony (索尼)"
+        },
+        {
+            q: "Unitree Go2 機械狗擁有多少個鋁合金精準關節馬達？",
+            a: ["12 個", "8 個", "4 個", "16 個"],
+            correct: "12 個"
+        },
+        {
+            q: "在救援任務中，機械狗相較於人類的主要優勢是什麼？",
+            a: ["能進入嚴酷或危險環境", "成本更低", "速度比飛機快", "不需要電源"],
+            correct: "能進入嚴酷或危險環境"
+        },
+        {
+            q: "在編寫機械狗移動程式時，如果不停止原本的移動指令就執行下一個動作，通常會發生什麼？",
+            a: ["容易碰撞或動作不精確", "機械狗會當機", "電池會瞬間耗盡", "沒有任何影響"],
+            correct: "容易碰撞或動作不精確"
+        },
+        {
+            q: "警報機械狗使用 Micro:bit 的什麼功能來進行機器間的訊息傳遞？",
+            a: ["廣播 (Radio)", "藍牙 (Bluetooth)", "紅外線", "聲波"],
+            correct: "廣播 (Radio)"
+        },
+        {
+            q: "機械狗主要使用哪些感應器來偵測環境危險（如火災）？",
+            a: ["氣體、溫度、光度感應器", "味覺感應器", "水平儀", "GPS"],
+            correct: "氣體、溫度、光度感應器"
+        },
+        {
+            q: "XGO 機械臂的運動軌跡主要由哪兩個座標軸確定？",
+            a: ["X軸 與 Z軸", "X軸 與 Y軸", "Y軸 與 Z軸", "只有 Z軸"],
+            correct: "X軸 與 Z軸"
+        },
+        {
+            q: "Smart AI Lens 主要是透過什麼方式來辨識物件？",
+            a: ["分析圖像特徵 (形狀/顏色)", "測量重量", "發射雷射", "檢測磁場"],
+            correct: "分析圖像特徵 (形狀/顏色)"
+        },
+        {
+            q: "執行「移開障礙物」任務時，正確的邏輯順序通常是？",
+            a: ["識別 -> 夾起 -> 移動 -> 放下", "移動 -> 放下 -> 識別", "夾起 -> 識別 -> 放下", "放下 -> 識別 -> 夾起"],
+            correct: "識別 -> 夾起 -> 移動 -> 放下"
+        },
+        {
+            q: "L1 中提到的 Amazon Kiva 運貨機械人的主要特點是什麼？",
+            a: ["搬運貨架到人面前 (貨到人)", "負責戶外送貨", "擁有仿生狗的外型", "可以爬樓梯"],
+            correct: "搬運貨架到人面前 (貨到人)"
+        }
+    ];
+
+    // 遊戲狀態管理
+    const GAME_ID = 'xgo_quiz_v1'; // 版本號，修改可重置所有人的進度
+    const MAX_TIME = 300; // 5分鐘 = 300秒
+
+    let state = {
+        currentQIndex: 0,
+        score: 0,
+        questions: [],
+        isFinished: false,
+        startTime: null,
+        timeRemaining: MAX_TIME
+    };
+
+    // 初始化
+    function initGame() {
+        const savedState = localStorage.getItem(GAME_ID);
+        
+        if (savedState) {
+            state = JSON.parse(savedState);
+            
+            // 計算經過的時間 (簡單模擬)
+            if (!state.isFinished && state.startTime) {
+                const now = Date.now();
+                const elapsedSeconds = Math.floor((now - state.startTime) / 1000);
+                // 這裡我們選擇不扣除離線時間，或者可以選擇扣除。
+                // 為了簡單起見，我們假設倒計時在頁面關閉時暫停，或者你可以改成持續流逝
+                // state.timeRemaining -= elapsedSeconds; 
+            }
+        } else {
+            // 首次開始：隨機打亂題目
+            state.questions = shuffleArray([...rawQuestions]).map(q => ({
+                ...q,
+                shuffledOptions: shuffleArray([...q.a])
+            }));
+            state.startTime = Date.now();
+            saveState();
+        }
+
+        if (state.isFinished || state.timeRemaining <= 0) {
+            showResult();
+        } else {
+            renderQuestion();
+            startTimer();
+        }
+    }
+
+    // 隨機函數
+    function shuffleArray(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+        return array;
+    }
+
+    // 渲染題目
+    function renderQuestion() {
+        const qData = state.questions[state.currentQIndex];
+        const qEl = document.getElementById('question-text');
+        const optsEl = document.getElementById('options-container');
+        const countEl = document.getElementById('current-q');
+        const progressEl = document.getElementById('progress-fill');
+
+        // 更新 UI
+        countEl.textContent = state.currentQIndex + 1;
+        document.getElementById('total-q').textContent = state.questions.length;
+        
+        // 進度條
+        const percent = (state.currentQIndex / state.questions.length) * 100;
+        progressEl.style.width = `${percent}%`;
+
+        // 動畫效果
+        qEl.innerHTML = `<div class="fade-in">${qData.q}</div>`;
+        
+        optsEl.innerHTML = '';
+        qData.shuffledOptions.forEach(opt => {
+            const btn = document.createElement('div');
+            btn.className = 'option-btn fade-in';
+            btn.textContent = opt;
+            btn.onclick = () => handleAnswer(opt);
+            optsEl.appendChild(btn);
+        });
+    }
+
+    // 處理回答
+    function handleAnswer(selectedOption) {
+        const currentQ = state.questions[state.currentQIndex];
+        
+        if (selectedOption === currentQ.correct) {
+            state.score++;
+        }
+
+        state.currentQIndex++;
+        
+        if (state.currentQIndex >= state.questions.length) {
+            finishGame();
+        } else {
+            saveState();
+            renderQuestion();
+        }
+    }
+
+    // 計時器
+    function startTimer() {
+        const timerEl = document.getElementById('time-left');
+        
+        const interval = setInterval(() => {
+            if (state.isFinished) {
+                clearInterval(interval);
+                return;
+            }
+
+            state.timeRemaining--;
+            
+            // 格式化時間
+            const m = Math.floor(state.timeRemaining / 60).toString().padStart(2, '0');
+            const s = (state.timeRemaining % 60).toString().padStart(2, '0');
+            timerEl.textContent = `${m}:${s}`;
+            
+            // 每5秒保存一次時間狀態
+            if (state.timeRemaining % 5 === 0) saveState();
+
+            if (state.timeRemaining <= 0) {
+                clearInterval(interval);
+                finishGame();
+            }
+        }, 1000);
+    }
+
+    // 保存狀態
+    function saveState() {
+        localStorage.setItem(GAME_ID, JSON.stringify(state));
+    }
+
+    // 結束遊戲
+    function finishGame() {
+        state.isFinished = true;
+        state.timeRemaining = 0;
+        saveState();
+        showResult();
+    }
+
+    // 顯示結果
+    function showResult() {
+        document.getElementById('game-interface').style.display = 'none';
+        const resultScreen = document.getElementById('result-screen');
+        resultScreen.style.display = 'block';
+        
+        // 計算分數百分比
+        const percentage = Math.round((state.score / state.questions.length) * 100);
+        document.getElementById('final-score').textContent = percentage;
+
+        const msgEl = document.getElementById('result-message');
+        if (percentage === 100) {
+            msgEl.textContent = "完美！你是機械狗大師！";
+            msgEl.style.color = "#00f3ff";
+        } else if (percentage >= 80) {
+            msgEl.textContent = "優秀！你對機械狗非常了解。";
+        } else if (percentage >= 60) {
+            msgEl.textContent = "還不錯，但還有學習空間。";
+        } else {
+            msgEl.textContent = "系統檢測到知識庫數據不足，請重新複習教材。";
+        }
+    }
+
+    // 啟動
+    initGame();
+
+</script>
+
+</body>
+</html>
